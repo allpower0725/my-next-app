@@ -1,4 +1,5 @@
 import { redirect } from 'next/navigation';
+import { createProduct } from '@/lib/products';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -6,10 +7,14 @@ import { Input } from '@/components/ui/input';
 async function addProduct(formData: FormData) {
   'use server';
 
-  const name = formData.get('name') as string;
+  const title = formData.get('title') as string;
   const price = Number(formData.get('price'));
 
-  console.log('伺服器收到：', { name, price });
+  if (!title || Number.isNaN(price) || price <= 0) {
+    return;
+  }
+
+  createProduct({ title, price });
   redirect('/products');
 }
 
@@ -24,7 +29,7 @@ export default function NewProductPage() {
           <form action={addProduct} className="flex flex-col gap-4">
             <div className="flex flex-col gap-2">
               <label className="text-sm font-medium">商品名稱</label>
-              <Input name="name" type="text" placeholder="輸入商品名稱" />
+              <Input name="title" type="text" placeholder="輸入商品名稱" />
             </div>
             <div className="flex flex-col gap-2">
               <label className="text-sm font-medium">價格</label>

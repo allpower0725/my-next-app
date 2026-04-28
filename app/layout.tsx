@@ -1,5 +1,6 @@
 import './globals.css';
 import Link from 'next/link';
+import type { ReactNode } from 'react';
 
 function Navbar() {
   return (
@@ -11,7 +12,7 @@ function Navbar() {
   );
 }
 
-export default function RootLayout({ children }) {
+export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="en">
       <body>

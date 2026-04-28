@@ -1,19 +1,23 @@
-async function getProduct(id) {
-  const res = await fetch(`https://dummyjson.com/products/${id}`);
-  return res.json();
-}
+import { findProductById } from '@/lib/products';
+import { notFound } from 'next/navigation';
 
-export default async function ProductDetail({ params }) {
-  // const { id } = await params;  // ← 加上 await
+export default async function ProductDetail({
+  params,
+}: {
+  params: Promise<{ slug: string[] }>;
+}) {
   const { slug } = await params;
-  const id = slug[0]
-  const product = await getProduct(id);
+  const id = Number(slug[0]);
+  const product = findProductById(id);
+
+  if (!product) {
+    notFound();
+  }
 
   return (
     <div>
       <h1>{product.title}</h1>
       <p>${product.price}</p>
-      <p>{product.description}</p>
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { Task } from '@/types';
+import prisma from '@/lib/prisma';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
@@ -11,8 +11,9 @@ const statusMap = {
 } as const;
 
 export default async function TasksPage() {
-  const res = await fetch('http://localhost:3000/api/tasks', { cache: 'no-store' });
-  const tasks: Task[] = await res.json();
+  const tasks = await prisma.task.findMany({
+    orderBy: { createdAt: 'desc' },
+  });
 
   return (
     <div className="container mx-auto p-8">
@@ -33,7 +34,7 @@ export default async function TasksPage() {
           </TableRow>
         </TableHeader>
         <TableBody>
-          {tasks.map((task: Task) => (
+          {tasks.map((task) => (
             <TableRow key={task.id}>
               <TableCell className="font-medium">{task.title}</TableCell>
               <TableCell>{task.description}</TableCell>
@@ -42,7 +43,7 @@ export default async function TasksPage() {
                   {statusMap[task.status].label}
                 </Badge>
               </TableCell>
-              <TableCell>{task.createdAt}</TableCell>
+              <TableCell>{task.createdAt.toISOString().split('T')[0]}</TableCell>
               <TableCell>
                 <Button variant="outline" size="sm" asChild>
                   <Link href={`/tasks/${task.id}/edit`}>編輯</Link>

@@ -1,12 +1,10 @@
 import Link from 'next/link';
-import { Product } from '@/types';
+import { listProducts } from '@/lib/products';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 
 export default async function Products() {
-  const res = await fetch('https://dummyjson.com/products?limit=5');
-  const data = await res.json();
-  const products: Product[] = data.products;
+  const products = listProducts();
 
   return (
     <div className="container mx-auto p-8">
@@ -17,7 +15,7 @@ export default async function Products() {
         </Button>
       </div>
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {products.map((product: Product) => (
+        {products.map((product) => (
           <Link href={`/products/${product.id}`} key={product.id}>
             <Card className="hover:shadow-lg transition-shadow cursor-pointer">
               <CardHeader>

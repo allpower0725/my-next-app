@@ -1,37 +1,79 @@
-import { tasks } from '@/lib/data';
+import prisma from '@/lib/prisma';
+import { Prisma } from '@prisma/client';
+import { z } from 'zod';
+
+const updateTaskSchema = z.object({
+  title: z.string().trim().min(1, '標題為必填').max(200, '標題最多 200 字'),
+  description: z.string().trim().max(2000, '描述最多 2000 字').optional().default(''),
+  status: z.enum(['todo', 'in_progress', 'done']),
+});
+
+function toTaskResponse(task: {
+  id: number;
+  title: string;
+  description: string;
+  status: 'todo' | 'in_progress' | 'done';
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    ...task,
+    createdAt: task.createdAt.toISOString(),
+    updatedAt: task.updatedAt.toISOString(),
+  };
+}
 
 export async function GET(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const task = tasks.find(t => t.id === Number(id));
+  const task = await prisma.task.findUnique({
+    where: { id: Number(id) },
+  });
 
   if (!task) {
     return Response.json({ error: '找不到任務' }, { status: 404 });
   }
 
-  return Response.json(task);
+  return Response.json(toTaskResponse(task));
 }
 
 export async function PUT(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const body = await request.json();
-  const index = tasks.findIndex(t => t.id === Number(id));
+  const body = await request.json().catch(() => null);
+  const parsed = updateTaskSchema.safeParse(body);
 
-  if (index === -1) {
-    return Response.json({ error: '找不到任務' }, { status: 404 });
+  if (!parsed.success) {
+    return Response.json({ error: '欄位格式錯誤' }, { status: 400 });
   }
 
-  tasks[index] = { ...tasks[index], ...body };
-  return Response.json(tasks[index]);
+  try {
+    const task = await prisma.task.update({
+      where: { id: Number(id) },
+      data: parsed.data,
+    });
+
+    return Response.json(toTaskResponse(task));
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return Response.json({ error: '找不到任務' }, { status: 404 });
+    }
+
+    throw error;
+  }
 }
 
 export async function DELETE(_: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
-  const index = tasks.findIndex(t => t.id === Number(id));
 
-  if (index === -1) {
-    return Response.json({ error: '找不到任務' }, { status: 404 });
+  try {
+    await prisma.task.delete({
+      where: { id: Number(id) },
+    });
+    return Response.json({ success: true });
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === 'P2025') {
+      return Response.json({ error: '找不到任務' }, { status: 404 });
+    }
+
+    throw error;
   }
-
-  tasks.splice(index, 1);
-  return Response.json({ success: true });
 }
